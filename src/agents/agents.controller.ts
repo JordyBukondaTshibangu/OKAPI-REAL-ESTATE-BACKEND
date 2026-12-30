@@ -62,6 +62,13 @@ export class AgentsController {
     return this.agentsService.submitIdentity(req.user.agentId, dto);
   }
 
+  /** Agent deletes their own account (declared before ":id" so it isn't shadowed). */
+  @UseGuards(JwtAgentGuard)
+  @Delete("me")
+  deleteMyAccount(@Req() req: AgentRequest) {
+    return this.agentsService.deleteMe(req.user.agentId);
+  }
+
   @UseGuards(JwtAdminGuard)
   @Get("pending-verification")
   getPendingVerification() {

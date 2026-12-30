@@ -283,6 +283,25 @@ export class AgentsService {
     return { message: "Agent deleted" };
   }
 
+  /**
+   * Agent self-service account deletion (App Store guideline 5.1.1(v)).
+   * Hard-deletes the agent; listings, references, complaints, etc. are removed
+   * through the schema's onDelete: Cascade relations.
+   */
+  async deleteMe(agentId: string) {
+    const existing = await this.prisma.agent.findUnique({
+      where: { id: agentId },
+      select: { photo: true },
+    });
+    if (!existing) throw new NotFoundException("Agent not found");
+
+    if (existing.photo && !existing.photo.startsWith("http")) {
+      await this.uploads.deleteKey(existing.photo).catch(() => {});
+    }
+    await this.prisma.agent.delete({ where: { id: agentId } });
+    return { message: "Account deleted" };
+  }
+
   // --- Agent self-service: "build a profile" (Tier 1 capability) ---
 
   async getMyProfile(agentId: string) {
